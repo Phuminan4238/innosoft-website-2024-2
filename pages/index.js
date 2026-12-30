@@ -1,174 +1,106 @@
-import { useState } from "react";
-import NavBar from "../components/layout/Navbar";
-import Container from "../components/layout/Container";
-import CardProject from "../components/specific/CardProject";
-import Hero from "@/components/specific/Hero";
-import CardTitle from "@/components/common/CardTitle";
-import Slider from "@/components/specific/Slider";
-import PageTitle from "@/components/common/PageTitle";
+// pages/index.js — Landing (Figma 4:3260)
+import NavBar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
-import Client from "@/components/specific/Client";
-import Contact from "@/components/specific/Contact";
-import Button from "@/components/common/Button";
-import CardBlog from "../components/specific/CardBlog";
-import Link from "next/link";
+import HomeHero from "@/components/home/HomeHero";
+import HomeServices, { FALLBACK_SERVICES, toAnchor } from "@/components/home/HomeServices";
+import HomeProjects, { FALLBACK_PROJECT_IMAGES } from "@/components/home/HomeProjects";
+import HomeIsap from "@/components/home/HomeIsap";
+import HomeContactCta from "@/components/home/HomeContactCta";
+import { fetchStrapi, mediaUrl, attrs } from "@/lib/strapi";
 
-// Fetch data from the API
-export async function getServerSideProps() {
-  try {
-    const [projectsRes, blogsRes] = await Promise.all([
-      fetch(
-        "https://innosoft.kmutt.ac.th/api/projects?populate=uploadfiles.data"
-      ),
-      fetch(
-        "https://innosoft.kmutt.ac.th/api/blogs?populate=uploadfiles.fileupload"
-      ),
-    ]);
+const PROJECT_LIMIT = 6;
 
-    const [projectsData, blogsData] = await Promise.all([
-      projectsRes.json(),
-      blogsRes.json(),
-    ]);
-
-    return {
-      props: {
-        projectsData: projectsData.data || [], // Default to empty array if data is undefined
-        blogsData: blogsData.data || [], // Default to empty array if data is undefined
-      },
-    };
-  } catch (error) {
-    console.error("Error fetching data:", error);
-    return {
-      props: {
-        projectsData: [], // Default to empty array on error
-        blogsData: [], // Default to empty array on error
-      },
-    };
+/** Try the redesign query first; fall back to a query the current production schema accepts. */
+async function fetchFirst(paths) {
+  for (const path of paths) {
+    const res = await fetchStrapi(path, null);
+    if (Array.isArray(res?.data)) return res.data;
   }
+  return [];
 }
 
-export default function Home({ projectsData = [], blogsData = [] }) {
-  const [blogsToShow, setBlogsToShow] = useState(6); // State to track number of blogs to show
+export async function getServerSideProps() {
+  const [serviceRows, projectRows, clientRows] = await Promise.all([
+    fetchFirst(["services?populate=uploadfiles&sort=order:asc", "services?populate=uploadfiles"]),
+    fetchFirst([
+      `projects?populate[0]=uploadfiles&populate[1]=client_logo&sort=publishedAt:desc&pagination[pageSize]=${PROJECT_LIMIT}`,
+      `projects?populate=uploadfiles&sort=publishedAt:desc&pagination[pageSize]=${PROJECT_LIMIT}`,
+    ]),
+    fetchFirst(["clients?populate=uploadfiles"]),
+  ]);
 
-  // Function to load more blogs
-  const loadMoreBlogs = () => {
-    setBlogsToShow((prev) => prev + 6); // Increase the count of blogs to show by 6
-  };
+  const services = serviceRows
+    .map((row) => {
+      const a = attrs(row);
+      const key = toAnchor(a.category || a.topic);
+      const fb = FALLBACK_SERVICES[key] || {};
+      const name = a.topic || fb.name || a.category || "";
+      return {
+        id: row.id ?? null,
+        order: typeof a.order === "number" ? a.order : null,
+        category: a.category || a.topic || "",
+        name,
+        summary: a.summary || fb.summary || a.content_en || "",
+        image: mediaUrl(a.uploadfiles, fb.image || "/img/default-image.jpg"),
+        cta: a.cta_label || `Explore ${name}`,
+      };
+    })
+    .sort((x, y) => (x.order ?? 1e9) - (y.order ?? 1e9) || (x.id ?? 0) - (y.id ?? 0))
+    .map(({ order, ...rest }) => rest);
 
-  // Sort projects by publishedAt date in descending order and slice to get the latest 3
-  const latestProjects = projectsData
-    .sort(
-      (a, b) =>
-        new Date(b.attributes.publishedAt) - new Date(a.attributes.publishedAt)
-    )
-    .slice(0, 3);
+  const projects = projectRows.slice(0, PROJECT_LIMIT).map((row, i) => {
+    const a = attrs(row);
+    return {
+      id: row.id ?? null,
+      name: a.name || "",
+      description: a.description || "",
+      image: mediaUrl(a.uploadfiles, FALLBACK_PROJECT_IMAGES[i % FALLBACK_PROJECT_IMAGES.length]),
+      clientLogo: mediaUrl(a.client_logo, null),
+    };
+  });
 
-  // Slice blogs to show based on the blogsToShow state
-  const visibleBlogs = blogsData.slice(0, blogsToShow);
+  const partners = clientRows
+    .map((row) => {
+      const a = attrs(row);
+      return { name: a.name_en || "", logo: mediaUrl(a.uploadfiles, null) };
+    })
+    .filter((p) => p.logo);
 
+  return { props: { services, projects, partners } };
+}
+
+export default function Home({ services = [], projects = [], partners = [] }) {
   return (
-    <div>
-      {/* Navigation Bar */}
+    <div className="min-h-screen bg-white">
       <NavBar />
-      {/* Hero Section */}
-      <Hero />
-      {/* Client Section */}
-      <div className="md:py-6"></div>
-      <Client />
-      <div className="py-6"></div>
-      {/* Slider Section */}
-      <Slider />
-      <div className="py-6"></div>
-      {/* Projects Section */}
-      <Container className="px-4 md:px-0">
-        <CardTitle
-          title="Our Projects"
-          subtitle="Stay in the know with insights from industry experts."
-          servicetitle="Our Projects"
-          link="/project" // Ensure this is a valid string
-        />
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 pt-4">
-          {latestProjects.length > 0 ? (
-            latestProjects.map((project) => {
-              // Safeguard for undefined attributes
-              const attributes = project?.attributes || {};
-              const uploadfiles = attributes.uploadfiles?.data || [];
-              const imageUrl =
-                uploadfiles.length > 0 && uploadfiles[0]?.attributes?.url
-                  ? `https://innosoft.kmutt.ac.th${uploadfiles[0].attributes.url}` // Correctly formatted URL
-                  : "/public/img/default-image.jpg"; // Fallback image if no URL is found
 
-              return (
-                <CardProject
-                  key={project.id}
-                  category={project.attributes.category}
-                  tag={project.attributes.tag}
-                  tag2={project.attributes.tag2}
-                  title={project.attributes.name}
-                  description={project.attributes.description}
-                  imageUrl={`https://innosoft.kmutt.ac.th${project.attributes.uploadfiles.data.attributes.url}`}
-                  linkUrl={`/project/${project.id}`} // Dynamically generate link URL based on project ID
-                  showButton={true}
-                  isIndex={false}
-                />
-              );
-            })
-          ) : (
-            <p>No projects available.</p>
-          )}
-        </div>
-      </Container>
+      <main>
+        <HomeHero />
 
-      {/* Blogs Section */}
-      <Container className="px-4 md:px-0">
-        <PageTitle
-          pageTitle="Discover our blogs"
-          includePrimaryBackground={false}
-          pageSubtitle="A peep at some distant orb has power to raise and purify our thoughts like a strain of sacred music, or a noble picture, or a passage from the grander poets."
-        />
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {visibleBlogs.length > 0 ? (
-            visibleBlogs.map((blog) => {
-              const attributes = blog.attributes || {};
-              const imageUrl = attributes.uploadfiles?.fileupload?.data?.[0]
-                ?.attributes?.url
-                ? `https://innosoft.kmutt.ac.th${attributes.uploadfiles.fileupload.data[0].attributes.url}`
-                : "/public/img/default-image.jpg"; // Fallback image if no URL is found
+        {/* Services + Projects (4:3452) share the dot-grid background */}
+        <section
+          className="relative overflow-hidden bg-white"
+          style={{
+            backgroundImage: "radial-gradient(circle, rgba(195,199,209,0.7) 1.75px, transparent 1.76px)",
+            backgroundSize: "32px 32px",
+            backgroundPosition: "calc(50% - 720px + 1.75px) 1.75px",
+          }}
+        >
+          {/* Dot fade (4:4715) — white at the top, fading out */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-[903px] bg-[linear-gradient(180deg,#fff_-3.085%,rgba(255,255,255,0)_18.277%,rgba(255,255,255,0)_100%)]" />
+          {/* Bottom fade into the ISAP section (4:5990) */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[546px] bg-[linear-gradient(180deg,rgba(255,255,255,0)_84.795%,rgba(255,255,255,0.85)_100%)]" />
 
-              return (
-                <CardBlog
-                  key={blog.id}
-                  category={attributes.Category || "Uncategorized"}
-                  title={attributes.name || "Untitled Blog Post"}
-                  description={
-                    attributes.description || "No description available."
-                  }
-                  imageUrl={imageUrl}
-                  linkUrl={attributes.url || "#"}
-                />
-              );
-            })
-          ) : (
-            <p>No blogs available.</p>
-          )}
-        </div>
-        <div className="flex justify-center mt-8">
-          <Link href="/blog" passHref>
-            <button className="text-white text-xs sm:text-sm md:text-subtitle flex justify-center items-center gap-1 px-3 py-2 rounded-md border bg-primary border-primary hover:underline transition">
-              Explore More
-            </button>
-          </Link>
-        </div>
-      </Container>
+          <div className="relative">
+            <HomeServices services={services} partners={partners} />
+            <HomeProjects projects={projects} />
+          </div>
+        </section>
 
-      {/* Contact Section */}
-      <Container className="py-10 px-4 md:px-0">
-        <Contact
-          title="Just Connect With Us!"
-          subtitle="Stay in the know with insights from industry experts"
-        />
-      </Container>
-      {/* Footer Section */}
+        <HomeIsap />
+        <HomeContactCta />
+      </main>
+
       <Footer />
     </div>
   );

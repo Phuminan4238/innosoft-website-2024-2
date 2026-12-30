@@ -1,0 +1,14 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="116" height="116" viewBox="0 0 116 116" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="Piece &#194;&#183; about to connect">
+<g id="Piece">
+<use xlink:href="#stroke0_0_102" fill="white"/>
+<mask id="stroke1_0_102" fill="white">
+<use xlink:href="#stroke0_0_102"/>
+</mask>
+<path d="M22 22H47.9C52.2 22 50.8 26.3 49.4 29.2C46.5 35 50.8 40.7 58 40.7C65.2 40.7 69.5 35 66.6 29.2C65.2 26.3 63.8 22 68.1 22H94V47.9C94 52.2 98.3 50.8 101.2 49.4C107 46.5 112.7 50.8 112.7 58C112.7 65.2 107 69.5 101.2 66.6C98.3 65.2 94 63.8 94 68.1V94H22V22Z" stroke-width="2" stroke="#E1E3E8" mask="url(#stroke1_0_102)"/>
+</g>
+</g>
+<defs>
+<path id="stroke0_0_102" d="M22 22H47.9C52.2 22 50.8 26.3 49.4 29.2C46.5 35 50.8 40.7 58 40.7C65.2 40.7 69.5 35 66.6 29.2C65.2 26.3 63.8 22 68.1 22H94V47.9C94 52.2 98.3 50.8 101.2 49.4C107 46.5 112.7 50.8 112.7 58C112.7 65.2 107 69.5 101.2 66.6C98.3 65.2 94 63.8 94 68.1V94H22V22Z"/>
+</defs>
+</svg>

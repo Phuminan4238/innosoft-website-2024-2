@@ -1,30 +1,44 @@
 const defaultTheme = require("tailwindcss/defaultTheme");
-const colors = require("tailwindcss/colors");
 
+/**
+ * Innosoft Website 2027 design tokens (Figma: "Design System & Component").
+ * Legacy keys (primary.dark/light/title, natural, secondary.*) are kept so
+ * pages that have not been redesigned yet (e.g. /blog) keep compiling.
+ */
 module.exports = {
-  mode: "jit",
   content: [
     "./pages/**/*.{js,ts,jsx,tsx}",
     "./components/**/*.{js,ts,jsx,tsx}",
     "./node_modules/flowbite/**/*.js",
   ],
-  darkMode: "class", // or 'media' or 'class'
+  darkMode: "class",
   theme: {
     extend: {
       colors: {
         primary: {
           DEFAULT: "#F37220",
+          50: "#FFF4ED",
+          100: "#FFE6D5",
+          200: "#FDC7A5",
+          300: "#FBA56F",
+          400: "#F98A45",
+          500: "#F37220",
+          600: "#D95E10",
+          // legacy
           dark: "#4C535D",
           light: "#5184FA",
           title: "#2E3238",
         },
-        natural: {
-          DEFAULT: "#131B43",
-          dark: "#333333",
-          light: "#CCCCCC",
-          white: "#FFFFFF",
-        },
         secondary: {
+          100: "#F4F5F7",
+          200: "#E1E3E8",
+          300: "#C3C7D1",
+          400: "#9CA1AF",
+          600: "#4A4E5C",
+          700: "#333640",
+          800: "#1E2028",
+          900: "#0F1014",
+          // legacy
           DEFAULT: "#F3533B",
           dark: "#EF6D5D",
           light: "#F87854",
@@ -33,35 +47,59 @@ module.exports = {
           gray: "#E8E8E8",
           paleYellow: "#FFF3DF",
         },
+        neutral: {
+          300: "#D9D9D9",
+          500: "#757575",
+          600: "#444444",
+          700: "#383838",
+          1000: "#111111",
+        },
+        grey: { base: "#4C535D" },
+        // legacy
+        natural: {
+          DEFAULT: "#131B43",
+          dark: "#333333",
+          light: "#CCCCCC",
+          white: "#FFFFFF",
+        },
       },
       fontFamily: {
-        sans: ["Raleway", ...defaultTheme.fontFamily.sans], // Use Raleway as primary font
-        thai: ["IBM Plex Sans Thai", ...defaultTheme.fontFamily.sans], // Use IBM Plex Sans Thai for Thai language
+        sans: ["var(--font-plex-thai)", "IBM Plex Sans Thai", ...defaultTheme.fontFamily.sans],
+        thai: ["var(--font-plex-thai)", "IBM Plex Sans Thai", ...defaultTheme.fontFamily.sans],
+        brand: ["Arial Rounded MT Bold", "var(--font-plex-thai)", ...defaultTheme.fontFamily.sans],
       },
       fontSize: {
-        
-        h1: "48px", // equivalent to 36px
-        h2: "40px", // equivalent to 30px
-        h3: "32px", // equivalent to 24px
-        h4: "28px", // equivalent to 20px
-        headline: "24px", // equivalent to 16px
-        body: "20px", // equivalent to 16px
-        subtitle: "16px", // equivalent to 14px
-        caption: "12px", // equivalent to 12px
-        footnote: "12px", // equivalent to 10px
+        // Figma text styles: [size, lineHeight]
+        h1: ["48px", "64px"],
+        h2: ["40px", "52px"],
+        h3: ["32px", "42px"],
+        h4: ["28px", "32px"],
+        h5: ["24px", "32px"],
+        h6: ["20px", "28px"],
+        body: ["16px", "24px"],
+        "body-sm": ["14px", "22px"],
+        label: ["14px", "20px"],
+        micro: ["12px", "16px"],
+        // legacy
+        headline: "24px",
+        subtitle: "16px",
+        caption: "12px",
+        footnote: "12px",
       },
-      fontWeight: {
-        regular: 400,
-        bold: 700,
-        light: 300,
+      spacing: {
+        page: "80px",
       },
-      fontStyle: {
-        italic: "italic",
+      maxWidth: {
+        page: "1280px",
+      },
+      borderRadius: {
+        xl: "20px",
+      },
+      boxShadow: {
+        center: "0px 0px 16px 4px rgba(17,17,17,0.10)",
+        nav: "0px 4px 5px rgba(0,0,0,0.02)",
       },
     },
-  },
-  variants: {
-    extend: {},
   },
   plugins: [require("@tailwindcss/aspect-ratio"), require("flowbite/plugin")],
 };

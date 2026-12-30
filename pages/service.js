@@ -1,70 +1,60 @@
-import React, { useState, useEffect } from "react";
-import { useRouter } from "next/router";
 import NavBar from "@/components/layout/Navbar";
-import PageTitle from "@/components/common/PageTitle";
-import Container from "@/components/layout/Container";
-import ServiceCard from "@/components/specific/ServiceCard";
-import services from "@/pages/api/service"; // Import the services array
 import Footer from "@/components/layout/Footer";
+import ServiceRow from "@/components/services/ServiceRow";
+import IdeaCta from "@/components/services/IdeaCta";
+import { DEFAULT_SERVICES, SERVICE_FALLBACKS } from "@/components/services/serviceData";
+import { fetchStrapi, mediaUrl, attrs } from "@/lib/strapi";
 
-const ServicePage = () => {
-  const router = useRouter();
+const slug = (s) =>
+  String(s || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9-]/g, "");
 
-  useEffect(() => {
-    if (router.query.scrollTo) {
-      const element = document.getElementById(router.query.scrollTo);
-      console.log("Scroll to element:", element); // Add this line to debug
-      if (element) {
-        const yOffset = -80; // Adjust the offset as needed
-        const y =
-          element.getBoundingClientRect().top + window.pageYOffset + yOffset;
-        window.scrollTo({ top: y, behavior: "smooth" });
-      }
-    }
-  }, [router.query.scrollTo]);
+export async function getServerSideProps() {
+  // `order` and `contact` only exist after the backend-redesign deploy; until then
+  // production rejects the query (400), so retry with the legacy populate.
+  let json = await fetchStrapi("services?populate=uploadfiles&populate=contact&sort=order:asc", null);
+  if (!Array.isArray(json?.data)) json = await fetchStrapi("services?populate=uploadfiles", { data: [] });
 
-  const [services, setServices] = useState([]);
+  const entries = (Array.isArray(json?.data) ? json.data : [])
+    .map((e) => ({ id: e?.id ?? 0, a: attrs(e) }))
+    .sort((x, y) => (x.a.order ?? 1e9) - (y.a.order ?? 1e9) || x.id - y.id);
 
-  useEffect(() => {
-    const fetchServices = async () => {
-      try {
-        const response = await fetch(
-          "https://innosoft.kmutt.ac.th/api/services?populate=uploadfiles.fileupload"
-        );
-        const data = await response.json();
-        const formattedServices = data.data.map((service) => ({
-          id: service.id,
-          topic: service.attributes.topic,
-          category: service.attributes.category,
-          content_en: service.attributes.content_en,
-          imageUrl: service.attributes.uploadfiles?.data?.attributes?.url
-            ? `https://innosoft.kmutt.ac.th${service.attributes.uploadfiles.data.attributes.url}`
-            : null, // Handle cases where the image is not available
-        }));
-        setServices(formattedServices);
-      } catch (error) {
-        console.error("Error fetching services:", error);
-      }
+  const seen = new Set();
+  const services = entries.map(({ id, a }, i) => {
+    const category = a.category || a.topic || "";
+    const fb = SERVICE_FALLBACKS[String(category).toLowerCase()] || {};
+    let anchor = slug(category) || `service-${id || i}`;
+    if (seen.has(anchor)) anchor = `${anchor}-${id || i}`;
+    seen.add(anchor);
+    return {
+      id: anchor,
+      topic: a.topic || fb.topic || category || "Service",
+      category: category || null,
+      headline: a.headline || fb.headline || null,
+      content: a.content_en || fb.content || null,
+      image: mediaUrl(a.uploadfiles, fb.image || "/img/default-image.jpg"),
+      ctaLabel: a.cta_label || fb.ctaLabel || "ติดต่อเรา",
+      contact: a.contact && typeof a.contact === "object" ? a.contact : null,
     };
+  });
 
-    fetchServices();
-  }, []);
+  return { props: { services: services.length ? services : DEFAULT_SERVICES } };
+}
 
+export default function ServicePage({ services = DEFAULT_SERVICES }) {
   return (
-    <div>
-      <NavBar /> {/* Render the navigation bar */}
-      <PageTitle
-        pageTitle="Our Services"
-        includePrimaryBackground={true}
-        pageSubtitle="Learn more about our mission and values."
-      />
-      <Container>
-        <ServiceCard services={services} />{" "}
-        {/* Render the ServiceCard component with services data */}
-      </Container>
-      <Footer /> {/* Render the footer */}
-    </div>
+    <>
+      <NavBar />
+      <main>
+        {services.map((s, i) => (
+          <ServiceRow key={s.id} service={s} imageLeft={i % 2 === 1} first={i === 0} />
+        ))}
+        <IdeaCta />
+      </main>
+      <Footer />
+    </>
   );
-};
-
-export default ServicePage;
+}
