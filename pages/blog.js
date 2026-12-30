@@ -1,3 +1,4 @@
+import { SERVER_API_URL } from "@/lib/api";
 import React, { useState } from "react";
 import Container from "../components/layout/Container";
 import NavBar from "../components/layout/Navbar";
@@ -9,7 +10,7 @@ import Footer from "@/components/layout/Footer";
 export async function getServerSideProps() {
   try {
     const res = await fetch(
-      "https://innosoft.kmutt.ac.th/api/blogs?populate=uploadfiles.fileupload"
+      `${SERVER_API_URL}/api/blogs?populate=uploadfiles.fileupload`
     );
     const data = await res.json();
     return { props: { blogsData: data.data || [] } };

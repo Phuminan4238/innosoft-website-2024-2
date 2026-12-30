@@ -1,95 +1,105 @@
-// pages/index.js
-import { useMemo } from "react";
-import NavBar from "../components/layout/Navbar";
-import Container from "../components/layout/Container";
-import Hero from "@/components/specific/Hero";
-import Client from "@/components/specific/Client";
-import HomeServices from "@/components/specific/HomeServices";
-import HomeProjects from "@/components/specific/HomeProjects";
-import HomeBlogs from "@/components/specific/HomeBlogs";
+// pages/index.js — Landing (Figma 4:3260)
+import NavBar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
-import Contact from "@/components/specific/Contact";
+import HomeHero from "@/components/home/HomeHero";
+import HomeServices, { FALLBACK_SERVICES, toAnchor } from "@/components/home/HomeServices";
+import HomeProjects, { FALLBACK_PROJECT_IMAGES } from "@/components/home/HomeProjects";
+import HomeIsap from "@/components/home/HomeIsap";
+import HomeContactCta from "@/components/home/HomeContactCta";
+import { fetchStrapi, mediaUrl, attrs } from "@/lib/strapi";
 
-export async function getServerSideProps() {
-  try {
-    const [projectsRes, blogsRes] = await Promise.all([
-      fetch(
-        "https://innosoft.kmutt.ac.th/api/projects?populate=uploadfiles.data&sort=publishedAt:desc"
-      ),
-      fetch(
-        "https://innosoft.kmutt.ac.th/api/blogs?populate=uploadfiles.fileupload&sort=publishedAt:desc"
-      ),
-    ]);
+const PROJECT_LIMIT = 6;
 
-    const [projectsData, blogsData] = await Promise.all([
-      projectsRes.json(),
-      blogsRes.json(),
-    ]);
-
-    return {
-      props: {
-        projectsData: projectsData?.data || [],
-        blogsData: blogsData?.data || [],
-      },
-    };
-  } catch (err) {
-    console.error("Error fetching home data:", err);
-    return {
-      props: {
-        projectsData: [],
-        blogsData: [],
-      },
-    };
+/** Try the redesign query first; fall back to a query the current production schema accepts. */
+async function fetchFirst(paths) {
+  for (const path of paths) {
+    const res = await fetchStrapi(path, null);
+    if (Array.isArray(res?.data)) return res.data;
   }
+  return [];
 }
 
-export default function Home({ projectsData = [], blogsData = [] }) {
-  // เอาอันที่ดึงมา “อย่างเดียว” ไม่แตะ fetch
-  const latestProjects = useMemo(() => projectsData.slice(0, 5), [projectsData]);
-  const latestBlogs = useMemo(() => blogsData.slice(0, 6), [blogsData]);
+export async function getServerSideProps() {
+  const [serviceRows, projectRows, clientRows] = await Promise.all([
+    fetchFirst(["services?populate=uploadfiles&sort=order:asc", "services?populate=uploadfiles"]),
+    fetchFirst([
+      `projects?populate[0]=uploadfiles&populate[1]=client_logo&sort=publishedAt:desc&pagination[pageSize]=${PROJECT_LIMIT}`,
+      `projects?populate=uploadfiles&sort=publishedAt:desc&pagination[pageSize]=${PROJECT_LIMIT}`,
+    ]),
+    fetchFirst(["clients?populate=uploadfiles"]),
+  ]);
 
+  const services = serviceRows
+    .map((row) => {
+      const a = attrs(row);
+      const key = toAnchor(a.category || a.topic);
+      const fb = FALLBACK_SERVICES[key] || {};
+      const name = a.topic || fb.name || a.category || "";
+      return {
+        id: row.id ?? null,
+        order: typeof a.order === "number" ? a.order : null,
+        category: a.category || a.topic || "",
+        name,
+        summary: a.summary || fb.summary || a.content_en || "",
+        image: mediaUrl(a.uploadfiles, fb.image || "/img/default-image.jpg"),
+        cta: a.cta_label || `Explore ${name}`,
+      };
+    })
+    .sort((x, y) => (x.order ?? 1e9) - (y.order ?? 1e9) || (x.id ?? 0) - (y.id ?? 0))
+    .map(({ order, ...rest }) => rest);
+
+  const projects = projectRows.slice(0, PROJECT_LIMIT).map((row, i) => {
+    const a = attrs(row);
+    return {
+      id: row.id ?? null,
+      name: a.name || "",
+      description: a.description || "",
+      image: mediaUrl(a.uploadfiles, FALLBACK_PROJECT_IMAGES[i % FALLBACK_PROJECT_IMAGES.length]),
+      clientLogo: mediaUrl(a.client_logo, null),
+    };
+  });
+
+  const partners = clientRows
+    .map((row) => {
+      const a = attrs(row);
+      return { name: a.name_en || "", logo: mediaUrl(a.uploadfiles, null) };
+    })
+    .filter((p) => p.logo);
+
+  return { props: { services, projects, partners } };
+}
+
+export default function Home({ services = [], projects = [], partners = [] }) {
   return (
     <div className="min-h-screen bg-white">
       <NavBar />
-      <Hero />
 
-      {/* PARTNERS */}
-      <section className="md:py-10">
-        <Container>
-          <Client />
-        </Container>
-      </section>
+      <main>
+        <HomeHero />
 
-      {/* OUR SERVICES */}
-      <section className="py-10">
-        <Container>
-          <HomeServices />
-        </Container>
-      </section>
+        {/* Services + Projects (4:3452) share the dot-grid background */}
+        <section
+          className="relative overflow-hidden bg-white"
+          style={{
+            backgroundImage: "radial-gradient(circle, rgba(195,199,209,0.7) 1.75px, transparent 1.76px)",
+            backgroundSize: "32px 32px",
+            backgroundPosition: "calc(50% - 720px + 1.75px) 1.75px",
+          }}
+        >
+          {/* Dot fade (4:4715) — white at the top, fading out */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-[903px] bg-[linear-gradient(180deg,#fff_-3.085%,rgba(255,255,255,0)_18.277%,rgba(255,255,255,0)_100%)]" />
+          {/* Bottom fade into the ISAP section (4:5990) */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[546px] bg-[linear-gradient(180deg,rgba(255,255,255,0)_84.795%,rgba(255,255,255,0.85)_100%)]" />
 
-      {/* OUR PROJECTS */}
-      <section className="py-10">
-        <Container>
-          <HomeProjects projects={latestProjects} />
-        </Container>
-      </section>
+          <div className="relative">
+            <HomeServices services={services} partners={partners} />
+            <HomeProjects projects={projects} />
+          </div>
+        </section>
 
-      {/* DISCOVER OUR BLOGS */}
-      <section className="py-10 bg-[#F6F7FA]">
-        <Container>
-          <HomeBlogs blogs={latestBlogs} />
-        </Container>
-      </section>
-
-      {/* CONTACT */}
-      <section className="py-10" id="contact">
-        <Container>
-          <Contact
-            title="Need to start a project with us?"
-            subtitle="กรอกข้อมูลติดต่อไว้ แล้วทีมเราจะติดต่อกลับภายใน 1 วันทำการ"
-          />
-        </Container>
-      </section>
+        <HomeIsap />
+        <HomeContactCta />
+      </main>
 
       <Footer />
     </div>

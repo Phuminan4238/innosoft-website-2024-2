@@ -1,100 +1,84 @@
-import React, { useState } from "react";
-import NavBar from "../components/layout/Navbar";
-import Container from "../components/layout/Container";
-import CardProject from "../components/specific/CardProject";
-import PageTitle from "@/components/common/PageTitle";
+import { useEffect, useMemo, useRef, useState } from "react";
+import NavBar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
+import PageHeader from "@/components/common/PageHeader";
+import Pagination from "@/components/common/Pagination";
+import ProjectCard from "@/components/projects/ProjectCard";
+import ProjectFilters from "@/components/projects/ProjectFilters";
+import { FALLBACK_PROJECTS, PROJECTS_PER_PAGE, toCard } from "@/components/projects/projectData";
+import { fetchStrapi } from "@/lib/strapi";
 
-// SSR fetch
+const BASE_QUERY = "sort=publishedAt:desc&pagination[pageSize]=200";
+
 export async function getServerSideProps() {
-  const res = await fetch(
-    "https://innosoft.kmutt.ac.th/api/projects?populate=uploadfiles.data"
-  );
-  const data = await res.json();
-  return { props: { projectsData: data.data || [] } };
+  // `client_logo` is not deployed yet; if Strapi rejects the unknown populate key, retry without it.
+  let res = await fetchStrapi(`projects?populate[0]=uploadfiles&populate[1]=client_logo&${BASE_QUERY}`, null);
+  if (!res || !Array.isArray(res.data)) {
+    res = await fetchStrapi(`projects?populate=uploadfiles&${BASE_QUERY}`, null);
+  }
+  const entries = Array.isArray(res?.data) ? res.data : [];
+  const projects = entries.map(toCard).filter((p) => p.name);
+  return { props: { projects: projects.length ? projects : FALLBACK_PROJECTS } };
 }
 
-export default function Projects({ projectsData }) {
-  const [selectedTab, setSelectedTab] = useState("All");
-  const [searchQuery, setSearchQuery] = useState("");
+export default function Projects({ projects }) {
+  const [category, setCategory] = useState("All");
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const gridRef = useRef(null);
 
-  const categoriesWithData = [
-    "All",
-    ...Array.from(new Set(projectsData.map(p => p?.attributes?.category).filter(Boolean))),
-  ];
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return projects.filter(
+      (p) =>
+        (category === "All" || p.category === category) &&
+        (!q || `${p.name} ${p.description}`.toLowerCase().includes(q))
+    );
+  }, [projects, category, query]);
 
-  const sortedProjects = [...projectsData].sort(
-    (a, b) =>
-      new Date(b.attributes.publishedAt) - new Date(a.attributes.publishedAt)
-  );
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PROJECTS_PER_PAGE));
+  const current = Math.min(page, totalPages);
+  const visible = filtered.slice((current - 1) * PROJECTS_PER_PAGE, current * PROJECTS_PER_PAGE);
 
-  const filteredProjects = sortedProjects
-    .filter(p => selectedTab === "All" || p.attributes.category === selectedTab)
-    .filter(p => (p.attributes.name || "").toLowerCase().includes(searchQuery.toLowerCase()));
+  // Reset to the first page whenever the filter or search changes.
+  useEffect(() => {
+    setPage(1);
+  }, [category, query]);
+
+  const changePage = (p) => {
+    setPage(p);
+    gridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   return (
-    <div>
+    <div className="bg-white">
       <NavBar />
-      <PageTitle
-        pageTitle="Our Projects"
-        includePrimaryBackground={false}
-        pageSubtitle="Learn more about our mission and values."
-      />
-      <Container>
-        {/* controls */}
-        <div className="max-w-[85rem] px-4 py-6 sm:px-6 lg:px-8 lg:py-6 mx-auto">
-          <div className="flex flex-col sm:flex-row items-center sm:justify-between gap-4">
-            {/* tabs */}
-            <div className="order-2 sm:order-1 flex flex-wrap justify-center sm:justify-start gap-2">
-              {categoriesWithData.map((tab) => (
-                <button
-                  key={tab}
-                  className={`px-4 sm:px-6 py-2 text-sm font-medium rounded-md transition
-                    ${selectedTab === tab ? "bg-[#FEF0E7] text-[#F37220]" : "bg-white text-gray-700 border border-gray-200 hover:bg-gray-50"}`}
-                  onClick={() => setSelectedTab(tab)}
-                >
-                  {tab}
-                </button>
-              ))}
-            </div>
-            {/* search */}
-            <div className="order-1 sm:order-2 w-full sm:max-w-md">
-              <input
-                type="text"
-                placeholder="Search projects…"
-                className="w-full px-4 py-2 text-sm border rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-primary"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-            </div>
-          </div>
-        </div>
+      <main>
+        <PageHeader
+          title="Our Projects"
+          subtitle="สำรวจผลงานจากหลากหลายมิติของเทคโนโลยี ตั้งแต่โครงสร้างพื้นฐานไปจนถึงซอฟต์แวร์"
+        />
 
-        {/* grid: เพิ่มคอลัมน์ + ช่องว่างกระชับ */}
-        <div className="max-w-[85rem] px-4 pb-8 sm:px-6 lg:px-8 lg:pb-12 mx-auto">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 lg:gap-6">
-            {filteredProjects.map((project) => (
-              <CardProject
-                key={project.id}
-                category={project.attributes.category}
-                tag={project.attributes.tag}
-                tag2={project.attributes.tag2}
-                title={project.attributes.name}
-                description={project.attributes.description}
-                imageUrl={
-                  project.attributes.uploadfiles?.data?.attributes?.url
-                    ? `https://innosoft.kmutt.ac.th${project.attributes.uploadfiles.data.attributes.url}`
-                    : "/img/default-image.jpg" // ✅ อย่าใส่ /public
-                }
-                linkUrl={`/project/${project.id}`}
-                showButton={true}
-                isIndex={false}
-                variant="compact"           // ✅ ลดขนาดรูป/การ์ด
-              />
-            ))}
+        <section className="relative">
+          <div className="mx-auto max-w-[1440px] px-4 pb-16 pt-8 md:px-page md:pt-16">
+            <ProjectFilters category={category} onCategory={setCategory} query={query} onQuery={setQuery} />
+
+            <div ref={gridRef} className="scroll-mt-24 pt-10 md:pt-[60px]">
+              {visible.length ? (
+                <div className="grid grid-cols-1 gap-x-10 gap-y-12 sm:grid-cols-2 md:gap-y-[60px] lg:grid-cols-3">
+                  {visible.map((p, i) => (
+                    <ProjectCard key={p.id ?? `fallback-${i}`} {...p} />
+                  ))}
+                </div>
+              ) : (
+                <p className="py-20 text-center text-body text-secondary-600">ไม่พบโปรเจกต์ที่ตรงกับการค้นหา</p>
+              )}
+            </div>
+
+            <Pagination page={current} totalPages={totalPages} onChange={changePage} className="mt-10" />
           </div>
-        </div>
-      </Container>
+        </section>
+      </main>
       <Footer />
     </div>
   );

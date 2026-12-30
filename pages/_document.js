@@ -7,13 +7,6 @@ class MyDocument extends Document {
     return (
       <Html lang="en">
         <Head>
-          {/* UserWay Accessibility Widget */}
-          <script
-            src="https://cdn.userway.org/widget.js"
-            data-account="kmoNJ8LbJN"
-            async
-          ></script>
-
           {/* Google Tag Manager */}
           <script
             async

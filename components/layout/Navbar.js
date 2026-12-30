@@ -1,250 +1,95 @@
-import React, { useState } from "react";
-import Container from "./Container";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import "tailwindcss/tailwind.css"; 
-import Image from "next/image";
 import { useRouter } from "next/router";
-import ContactForm from "../common/Contact";
+import Logo from "@/components/common/Logo";
+import Btn from "@/components/common/Btn";
+import { useContactModal } from "@/components/common/ContactModal";
 
+export const NAV_LINKS = [
+  { label: "About", href: "/about" },
+  { label: "Services", href: "/service" },
+  { label: "Projects", href: "/project" },
+  { label: "Team", href: "/teams" },
+];
+
+/** Figma: Navbar (11:3658). Sticky, white, faint drop shadow. */
 export default function NavBar() {
-  const [isOpen, setIsOpen] = useState(false);
-
-  const toggleMenu = () => {
-    setIsOpen(!isOpen);
-  };
-
-  const [isModalOpen, setIsModalOpen] = useState(false);
   const router = useRouter();
+  const { openContact } = useContactModal();
+  const [open, setOpen] = useState(false);
 
-  const handleContactClick = () => {
-    setIsModalOpen(true);
-  };
+  useEffect(() => setOpen(false), [router.asPath]);
+
+  const isActive = (href) => router.pathname === href || router.pathname.startsWith(`${href}/`);
 
   return (
-    <Container>
-      <nav className="relative z-10">
-        <div className="max-w-screen-xl flex flex-wrap items-center justify-between mx-auto p-4">
-          <Link
-            href="/"
-            className="flex items-center space-x-2 text-lg md:text-3xl font-medium dark:text-gray-100"
-          >
-            <Image
-              src="/img/innosoft-logo.png"
-              alt="N"
-              width="32"
-              height="32"
-              className="w-8"
-            />
-            <span className="ps-2">
-              <span className="text-gray-500">Inno</span>
-              <span className="text-orange-500">soft</span>
-            </span>
-          </Link>
-          <div className="flex items-center space-x-3 md:space-x-0 rtl:space-x-reverse md:order-2">
-            <button
-              type="button"
-              onClick={handleContactClick}
-              className="text-primary bg-inherit border border-primary rounded-lg hover:bg-primary hover:text-white focus:ring-4 focus:outline-none focus:ring-primary-light font-medium text-xs md:text-sm px-8 py-2 text-center dark:bg-primary-dark dark:hover:bg-primary dark:focus:ring-primary"
+    <header className="sticky top-0 z-40 bg-white shadow-nav">
+      <nav className="mx-auto flex max-w-[1440px] items-center justify-between px-4 py-5 md:px-page">
+        <Logo />
+
+        <div className="hidden items-center gap-6 lg:flex">
+          {NAV_LINKS.map((l) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              className={`text-body font-medium transition-colors hover:text-primary-500 ${
+                isActive(l.href) ? "text-primary-500" : "text-neutral-1000"
+              }`}
             >
-              Contact
-            </button>
-            <ContactForm isOpen={isModalOpen} setIsOpen={setIsModalOpen} />
-            <button
-              type="button"
-              onClick={toggleMenu}
-              className="inline-flex items-center p-2 w-10 h-10 justify-center text-sm text-gray-500 rounded-lg md:hidden hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-200 dark:text-gray-400 dark:hover:bg-gray-700 dark:focus:ring-gray-600"
-              aria-controls="navbar-cta"
-              aria-expanded={isOpen}
-            >
-              <span className="sr-only">Open main menu</span>
-              <svg
-                className="w-5 h-5"
-                aria-hidden="true"
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 17 14"
-              >
-                <path
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M1 1h15M1 7h15M1 13h15"
-                />
-              </svg>
-            </button>
-          </div>
-          <div
-            className={`flex items-center justify-end w-full ${
-              isOpen ? "flex" : "hidden"
-            } md:flex md:w-auto md:order-1`}
-            id="navbar-cta"
+              {l.label}
+            </Link>
+          ))}
+          <Btn href="/isap" variant="soft" size="sm">
+            ISAP
+          </Btn>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <Btn
+            variant="primary"
+            className="px-[15px] py-[5px] text-body font-semibold"
+            size="none"
+            onClick={() => openContact("general")}
           >
-            <ul className="flex flex-col font-medium px-8 py-2 mt-4 text-primary border border-white rounded-lg md:space-x-8 rtl:space-x-reverse md:flex-row md:mt-0 bg-slate-50 dark:bg-gray-800 md:dark:bg-gray-900 dark:border-gray-700">
-              <li>
-                <Link
-                  href="/about"
-                  className="block py-2 px-3 md:p-0 rounded hover:bg-gray-100 md:hover:bg-transparent md:hover:text-primary md:dark:hover:text-primary-dark dark:text-white dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent dark:border-gray-700"
-                >
-                  About
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/service"
-                  className="block py-2 px-3 md:p-0 rounded hover:bg-gray-100 md:hover:bg-transparent md:hover:text-primary md:dark:hover:text-primary-dark dark:text-white dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent dark:border-gray-700"
-                >
-                  Service
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/project"
-                  className="block py-2 px-3 md:p-0 rounded hover:bg-gray-100 md:hover:bg-transparent md:hover:text-primary md:dark:hover:text-primary-dark dark:text-white dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent dark:border-gray-700"
-                >
-                  Project
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/teams"
-                  className="block py-2 px-3 md:p-0 rounded hover:bg-gray-100 md:hover:bg-transparent md:hover:text-primary md:dark:hover:text-primary-dark dark:text-white dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent dark:border-gray-700"
-                >
-                  Team
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/blog"
-                  className="block py-2 px-3 md:p-0 rounded hover:bg-gray-100 md:hover:bg-transparent md:hover:text-primary md:dark:hover:text-primary-dark dark:text-white dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent dark:border-gray-700"
-                >
-                  Blog
-                </Link>
-              </li>
-            </ul>
-          </div>
+            Contact Us
+          </Btn>
+          <button
+            type="button"
+            className="inline-flex size-10 items-center justify-center rounded-lg text-neutral-1000 hover:bg-secondary-100 lg:hidden"
+            aria-label="Open main menu"
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
+          >
+            <svg width="20" height="20" viewBox="0 0 17 14" fill="none" aria-hidden="true">
+              <path stroke="currentColor" strokeLinecap="round" strokeWidth="2" d="M1 1h15M1 7h15M1 13h15" />
+            </svg>
+          </button>
         </div>
       </nav>
-    </Container>
+
+      {open && (
+        <div className="border-t border-secondary-200 bg-white px-4 pb-4 lg:hidden">
+          <ul className="flex flex-col gap-1 pt-2">
+            {NAV_LINKS.map((l) => (
+              <li key={l.href}>
+                <Link
+                  href={l.href}
+                  className={`block rounded-lg px-3 py-2 text-body font-medium ${
+                    isActive(l.href) ? "text-primary-500" : "text-neutral-1000"
+                  }`}
+                >
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+            <li className="px-3 pt-2">
+              <Btn href="/isap" variant="soft" size="sm">
+                ISAP
+              </Btn>
+            </li>
+          </ul>
+        </div>
+      )}
+    </header>
   );
 }
-// import React, { useState } from "react";
-// import Container from "./Container";
-// import Link from "next/link";
-// import "tailwindcss/tailwind.css";
-// import Image from "next/image";
-// import { useRouter } from "next/router";
-// import ContactForm from "../common/Contact";
-
-// export default function NavBar() {
-//   const [isOpen, setIsOpen] = useState(false);
-//   const [isModalOpen, setIsModalOpen] = useState(false);
-//   const router = useRouter();
-
-//   const toggleMenu = () => {
-//     setIsOpen(!isOpen);
-//   };
-
-//   const handleContactClick = () => {
-//     setIsModalOpen(true);
-//   };
-
-//   const menuItems = [
-//     { label: "About", href: "/about" },
-//     { label: "Service", href: "/service" },
-//     { label: "Project", href: "/project" },
-//     { label: "Team", href: "/teams" },
-//     { label: "Blog", href: "/blog" },
-//   ];
-
-//   const isActive = (href: string) => router.pathname === href;
-
-//   return (
-//     <Container>
-//       <nav className="relative z-10">
-//         <div className="max-w-screen-xl flex flex-wrap items-center justify-between mx-auto p-4">
-//           <Link
-//             href="/"
-//             className="flex items-center space-x-2 text-lg md:text-3xl font-medium dark:text-gray-100"
-//           >
-//             <Image
-//               src="/img/innosoft-logo.png"
-//               alt="N"
-//               width={32}
-//               height={32}
-//               className="w-8"
-//             />
-//             <span className="ps-2">
-//               <span className="text-gray-500">Inno</span>
-//               <span className="text-orange-500">soft</span>
-//             </span>
-//           </Link>
-//           <div className="flex items-center space-x-3 md:space-x-0 rtl:space-x-reverse md:order-2">
-//             <button
-//               type="button"
-//               onClick={handleContactClick}
-//               className="text-primary bg-inherit border border-primary rounded-lg hover:bg-primary hover:text-white focus:ring-4 focus:outline-none focus:ring-primary-light font-medium text-xs md:text-sm px-8 py-2 text-center dark:bg-primary-dark dark:hover:bg-primary dark:focus:ring-primary"
-//             >
-//               Contact
-//             </button>
-//             <ContactForm isOpen={isModalOpen} setIsOpen={setIsModalOpen} />
-//             <button
-//               type="button"
-//               onClick={toggleMenu}
-//               className="inline-flex items-center p-2 w-10 h-10 justify-center text-sm text-gray-500 rounded-lg md:hidden hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-200 dark:text-gray-400 dark:hover:bg-gray-700 dark:focus:ring-gray-600"
-//               aria-controls="navbar-cta"
-//               aria-expanded={isOpen}
-//             >
-//               <span className="sr-only">Open main menu</span>
-//               <svg
-//                 className="w-5 h-5"
-//                 aria-hidden="true"
-//                 xmlns="http://www.w3.org/2000/svg"
-//                 fill="none"
-//                 viewBox="0 0 17 14"
-//               >
-//                 <path
-//                   stroke="currentColor"
-//                   strokeLinecap="round"
-//                   strokeLinejoin="round"
-//                   strokeWidth="2"
-//                   d="M1 1h15M1 7h15M1 13h15"
-//                 />
-//               </svg>
-//             </button>
-//           </div>
-//           <div
-//             className={`flex items-center justify-end w-full ${
-//               isOpen ? "flex" : "hidden"
-//             } md:flex md:w-auto md:order-1`}
-//             id="navbar-cta"
-//           >
-//             <ul className="flex flex-col font-medium px-8 py-2 mt-4 text-primary border border-white rounded-lg md:space-x-8 rtl:space-x-reverse md:flex-row md:mt-0 bg-slate-50 dark:bg-gray-800 md:dark:bg-gray-900 dark:border-gray-700">
-//               {menuItems.map((item) => (
-//                 <li key={item.href}>
-//                   <Link
-//                     href={item.href}
-//                     className={`
-//                       block py-2 px-3 md:p-0 rounded
-//                       hover:bg-gray-100 md:hover:bg-transparent
-//                       dark:text-white dark:hover:bg-gray-700 dark:hover:text-white md:dark:hover:bg-transparent
-//                       transition-colors duration-150
-//                       md:border-b-2 md:border-transparent
-//                       ${
-//                         isActive(item.href)
-//                           ? "md:border-orange-500 md:text-orange-500"
-//                           : "md:hover:border-orange-500 md:hover:text-orange-500"
-//                       }
-//                     `}
-//                   >
-//                     {item.label}
-//                   </Link>
-//                 </li>
-//               ))}
-//             </ul>
-//           </div>
-//         </div>
-//       </nav>
-//     </Container>
-//   );
-// }
